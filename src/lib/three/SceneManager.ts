@@ -4,9 +4,9 @@ import { CameraManager } from './CameraManager';
 import { LightingManager } from './LightingManager';
 import { BartenderManager } from './BartenderManager';
 import { TextureManager } from './TextureManager';
-import { PropManager } from './PropManager';
+
 import { CoinFlipManager } from './CoinFlipManager';
-import { flipCoin } from '../logic/coinFlip';
+import { type CoinResult } from '../logic/coinFlip';
 
 
 export class SceneManager {
@@ -16,13 +16,13 @@ export class SceneManager {
     private lightingManager: LightingManager;
     private bartenderManager: BartenderManager;
     private textureManager: TextureManager;
-    private propManager: PropManager;
+
     private coinFlipManager: CoinFlipManager;
     private fbxLoader: FBXLoader;
 
     private animationId: number | null = null;
     private models: THREE.Group[] = [];
-    private mixers: THREE.AnimationMixer[] = [];
+
     private clock = new THREE.Clock();
 
     constructor(canvas: HTMLCanvasElement) {
@@ -53,7 +53,7 @@ export class SceneManager {
         this.lightingManager = new LightingManager(this.scene);
         this.textureManager = new TextureManager();
         this.bartenderManager = new BartenderManager();
-        this.propManager = new PropManager(this.scene);
+
         this.coinFlipManager = new CoinFlipManager(this.scene);
 
         this.coinFlipManager.init(new THREE.Vector3(2.1, 0.58, -1.0));
@@ -140,7 +140,7 @@ export class SceneManager {
         this.cameraManager.update();
         this.bartenderManager.update(delta);
         this.coinFlipManager.update(delta);
-        this.mixers.forEach(mixer => mixer.update(delta));
+
 
         this.renderer.render(this.scene, this.cameraManager.camera);
     };
@@ -159,14 +159,59 @@ export class SceneManager {
 
     public getCameraManager() { return this.cameraManager; }
 
-    public flipCoinAction(probability: number = 0.5, speedMultiplier: number = 1.0) {
+    public playFlipAnimation(result: CoinResult, speedMultiplier: number = 1.0) {
         if (this.coinFlipManager.getIsAnimating()) return;
-        const result = flipCoin(probability);
         this.coinFlipManager.startFlip(result, speedMultiplier);
-        return result;
     }
 
     public setAppMode(mode: 'studio' | 'game', position?: THREE.Vector3, target?: THREE.Vector3) {
         this.cameraManager.setMode(mode, position, target);
+        // Ensure gizmos are hidden when leaving studio mode
+        if (mode === 'game') {
+            this.setBartenderEditing(false);
+        }
+    }
+
+    public setBartenderEditing(enabled: boolean) {
+        this.bartenderManager.isEditing = enabled;
+    }
+
+    public moveBartender(axis: 'x' | 'y' | 'z', amount: number) {
+        this.bartenderManager.move(axis, amount);
+    }
+
+    public rotateBartender(amount: number) {
+        this.bartenderManager.rotate(amount);
+    }
+
+    public setBartenderOverridePosition(pos: THREE.Vector3 | null) {
+        this.bartenderManager.setOverridePosition(pos);
+    }
+
+    public getBartenderStats() {
+        return this.bartenderManager.getStats();
+    }
+
+    /**
+     * Handles clicks on the canvas and checks for intersections with key objects
+     */
+    public onPointerDown(clientX: number, clientY: number, callback?: (target: string) => void) {
+        const mouse = new THREE.Vector2();
+        mouse.x = (clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, this.cameraManager.camera);
+
+        const bartenderGroup = this.bartenderManager.getGroup();
+        if (bartenderGroup) {
+            const intersects = raycaster.intersectObject(bartenderGroup, true);
+            if (intersects.length > 0) {
+                if (callback) callback('bartender');
+                return true;
+            }
+        }
+
+        return false;
     }
 }

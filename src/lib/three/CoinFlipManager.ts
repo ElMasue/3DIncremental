@@ -19,28 +19,47 @@ export class CoinFlipManager {
     }
 
     public init(position: THREE.Vector3) {
-        const geometry = new THREE.CylinderGeometry(0.08, 0.08, 0.015, 32);
+        const geometry = new THREE.CylinderGeometry(0.04, 0.04, 0.007, 32);
         
-        // Materials for top, bottom and side
-        const materialGold = new THREE.MeshStandardMaterial({
+        // Textures for faces
+        const texCara = this.createCoinTexture('CARA');
+        const texCruz = this.createCoinTexture('CRUZ');
+
+        // Materials
+        const materialGoldSide = new THREE.MeshStandardMaterial({
             color: 0xffd700,
             metalness: 1.0,
             roughness: 0.2,
+            emissive: 0xffd700,
+            emissiveIntensity: 0.05 // Very subtle glow for the edge
         });
 
-        // We can use an array of materials for CylinderGeometry: [side, top, bottom]
+        const materialCara = new THREE.MeshStandardMaterial({
+            map: texCara,
+            metalness: 0.8,
+            roughness: 0.3,
+            emissive: 0xffd700,
+            emissiveIntensity: 0.25 // Bright enough to see in dark
+        });
+
+        const materialCruz = new THREE.MeshStandardMaterial({
+            map: texCruz,
+            metalness: 0.8,
+            roughness: 0.3,
+            emissive: 0xffd700,
+            emissiveIntensity: 0.25
+        });
+
         const materials = [
-            materialGold, // Side
-            materialGold, // Top (Cara?)
-            materialGold  // Bottom (Cruz?)
+            materialGoldSide, // Side
+            materialCara,      // Top
+            materialCruz       // Bottom
         ];
 
         this.coin = new THREE.Mesh(geometry, materials);
         this.coin.position.copy(position);
         
         // Vertical orientation (standing on edge)
-        // Default is Y-aligned. To stand on edge, rotate 90 deg around X or Z.
-        // Let's rotate around Z so it stands on the X-Y plane.
         this.coin.rotation.y = Math.PI / 2;
         
         this.coin.castShadow = true;
@@ -48,6 +67,50 @@ export class CoinFlipManager {
 
         this.scene.add(this.coin);
         this.startPosition.copy(position);
+    }
+
+    private createCoinTexture(text: string): THREE.CanvasTexture {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d')!;
+        
+        // Background gold
+        ctx.fillStyle = '#ccac00';
+        ctx.fillRect(0, 0, 256, 256);
+        
+        // Outer ring
+        ctx.beginPath();
+        ctx.arc(128, 128, 120, 0, Math.PI * 2);
+        ctx.strokeStyle = '#8a7100';
+        ctx.lineWidth = 15;
+        ctx.stroke();
+
+        // Inner circle
+        ctx.beginPath();
+        ctx.arc(128, 128, 100, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd700';
+        ctx.fill();
+        ctx.stroke();
+        
+        // Text
+        ctx.fillStyle = '#332200';
+        ctx.font = 'bold 50px "Grenze Gotisch", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        // Add a subtle drop shadow to text
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+
+        ctx.fillText(text, 128, 128);
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        return texture;
     }
 
     public startFlip(result: CoinResult, speedMultiplier: number = 1.0) {

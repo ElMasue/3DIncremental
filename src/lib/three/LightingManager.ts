@@ -50,17 +50,17 @@ export class LightingManager {
         } else {
             scene.background = new THREE.Color(0x020000); 
             renderer.setClearColor(0x020000);
-            renderer.toneMappingExposure = 0.6; 
+            renderer.toneMappingExposure = 0.75; 
             
-            this.ambientLight.intensity = 0.05;
+            this.ambientLight.intensity = 0.12;
             this.ambientLight.color.set(0x440000); 
             
-            this.mainLight.intensity = 0.05;
-            this.backLight.intensity = 0.02;
-            this.internalLight.intensity = 0.4;
+            this.mainLight.intensity = 0.15;
+            this.backLight.intensity = 0.08;
+            this.internalLight.intensity = 1.2;
             this.internalLight.color.set(0xff3300); 
             
-            this.redLight.intensity = 3.5;
+            this.redLight.intensity = 4.0;
             this.redLight.position.set(0, 3, 2);
             this.redLight.color.set(0xff1100);
         }

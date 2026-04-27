@@ -1,30 +1,33 @@
 import { economy } from './economy.svelte';
-import type { PassiveItem } from './types';
+import type { SupplyItem, SupplyEffect } from './types';
 
-export class PassiveManager {
-    items = $state<PassiveItem[]>([
-        { id: 'red-label', name: 'Red Label', description: 'Ingreso pasivo básico de bar.', baseCost: 5, baseIncome: 0.05, count: 0 },
-        { id: 'malboro', name: 'Malboro', description: 'Venta de cigarrillos en barra.', baseCost: 25, baseIncome: 0.25, count: 0 },
-        { id: 'jack-daniels', name: 'Jack Daniels', description: 'Whisky premium para clientes VIP.', baseCost: 100, baseIncome: 1.25, count: 0 },
+export class SupplyManager {
+    items = $state<SupplyItem[]>([
+        { id: 'red-label', name: 'Red Label', description: 'Duplica las ganancias de dinero durante 30s.', gemCost: 1, duration: 30, effectType: 'double_money' },
+        { id: 'malboro', name: 'Malboro', description: 'Duplica la velocidad de giro durante 30s.', gemCost: 2, duration: 30, effectType: 'super_speed' },
+        { id: 'jack-daniels', name: 'Jack Daniels', description: 'Aumenta la probabilidad de Cara un 25% durante 30s.', gemCost: 3, duration: 30, effectType: 'luck_boost' },
     ]);
 
-    get passiveIncomeRate() {
-        return this.items.reduce((acc, item) => {
-            const count = Number(item.count) || 0;
-            return acc + (item.baseIncome * count);
-        }, 0);
+    // Track remaining time for each active effect
+    activeTimers = $state<Record<string, number>>({});
+
+    isEffectActive(effect: SupplyEffect): boolean {
+        return Object.entries(this.activeTimers).some(([id, time]) => {
+            const item = this.items.find(i => i.id === id);
+            return item?.effectType === effect && time > 0;
+        });
     }
 
-    getCost(item: PassiveItem) {
-        return Number((item.baseCost * Math.pow(1.2, item.count)).toFixed(2));
+    getRemainingTime(id: string): number {
+        return this.activeTimers[id] || 0;
     }
 
-    buyItem(id: string) {
+    activateSupply(id: string) {
         const item = this.items.find(i => i.id === id);
         if (item) {
-            const cost = this.getCost(item);
-            if (economy.spendMoney(cost)) {
-                item.count++;
+            if (economy.spendCursedGems(item.gemCost)) {
+                // If already active, it resets the timer (or adds to it, but reset is simpler)
+                this.activeTimers[item.id] = item.duration;
                 return true;
             }
         }
@@ -32,12 +35,22 @@ export class PassiveManager {
     }
 
     constructor() {
-        // Start income tick
-        setInterval(() => {
-            economy.addMoney(this.passiveIncomeRate);
-        }, 1000);
+        // Start timer tick
+        if (typeof window !== 'undefined') {
+            setInterval(() => {
+                for (const id in this.activeTimers) {
+                    if (this.activeTimers[id] > 0) {
+                        this.activeTimers[id]--;
+                    }
+                }
+            }, 1000);
+        }
+    }
+
+    reset() {
+        this.activeTimers = {};
     }
 }
 
-export const passives = new PassiveManager();
+export const passives = new SupplyManager(); 
 if (typeof window !== 'undefined') (window as any).passives = passives;

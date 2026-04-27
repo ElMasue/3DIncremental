@@ -51,4 +51,11 @@ export class CameraManager {
             this.controls.enabled = true;
         }
     }
+
+    public getCameraStats() {
+        return {
+            position: this.camera.position.clone(),
+            target: this.controls.target.clone()
+        };
+    }
 }

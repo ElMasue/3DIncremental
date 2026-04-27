@@ -1,4 +1,6 @@
 import { economy } from './economy.svelte';
+import { passives } from './passives.svelte';
+import { permanentPassives } from './permanentPassives.svelte';
 
 export class UpgradeManager {
     private _incomeLevel = $state(1);
@@ -20,9 +22,13 @@ export class UpgradeManager {
     readonly MAX_SPEED_LEVEL = 20; // 5x speed seems like a reasonable cap
 
     get incomePerHeadRange() {
+        const supplyMultiplier = passives.isEffectActive('double_money') ? 2 : 1;
+        const permanentMultiplier = 1 + permanentPassives.getModifier('base_income_boost');
+        const totalMultiplier = supplyMultiplier * permanentMultiplier;
+        
         return {
-            min: 0.3 * this.incomeLevel,
-            max: 0.7 * this.incomeLevel
+            min: 0.3 * this.incomeLevel * totalMultiplier,
+            max: 0.7 * this.incomeLevel * totalMultiplier
         };
     }
 
@@ -33,12 +39,20 @@ export class UpgradeManager {
 
     get flipSpeedMultiplier() {
         // Higher level means faster animation (shorter duration)
-        return 1 + (this.speedLevel - 1) * 0.2;
+        const base = 1 + (this.speedLevel - 1) * 0.2;
+        const supplyMultiplier = passives.isEffectActive('super_speed') ? 2 : 1;
+        const permanentMultiplier = 1 + permanentPassives.getModifier('base_speed_boost');
+        
+        return base * supplyMultiplier * permanentMultiplier;
     }
 
     get headsProbability() {
         // Start at 0.5, increase slightly with level
-        return Math.min(0.85, 0.5 + (this.probLevel - 1) * 0.02);
+        const base = 0.5 + (this.probLevel - 1) * 0.02;
+        const supplyBoost = passives.isEffectActive('luck_boost') ? 0.25 : 0;
+        const permanentBoost = permanentPassives.getModifier('base_luck_boost');
+        
+        return Math.min(0.95, base + supplyBoost + permanentBoost);
     }
 
     getCost(type: 'income' | 'speed' | 'prob') {
@@ -63,6 +77,12 @@ export class UpgradeManager {
             return true;
         }
         return false;
+    }
+
+    reset() {
+        this.incomeLevel = 1;
+        this.speedLevel = 1;
+        this.probLevel = 1;
     }
 }
 

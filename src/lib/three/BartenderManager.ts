@@ -20,6 +20,8 @@ export class BartenderManager {
     private initialY: number | null = null;
     private initialZ: number | null = null;
     private elapsed = 0;
+    public isEditing = false;
+    private overridePosition: THREE.Vector3 | null = null;
 
     // Transition state
     private transitionAlpha = 1;
@@ -186,6 +188,15 @@ export class BartenderManager {
         // Reset position logic for non-levitating modes is now handled during transition interpolation
     }
 
+    public setOverridePosition(pos: THREE.Vector3 | null) {
+        // Check equality to avoid redundant snapshots
+        if (!this.overridePosition && !pos) return;
+        if (this.overridePosition && pos && this.overridePosition.equals(pos)) return;
+
+        this.snapshotState();
+        this.overridePosition = pos ? pos.clone() : null;
+    }
+
     private snapshotState() {
         if (this.group) {
             this.prevPosition.copy(this.group.position);
@@ -230,17 +241,20 @@ export class BartenderManager {
             const alpha = THREE.MathUtils.smoothstep(this.transitionAlpha, 0, 1);
 
             // Interpolate Group Position
-            if (this.group && this.initialX !== null && this.initialY !== null && this.initialZ !== null) {
+            if (this.group && this.initialX !== null && !this.isEditing) {
                 const targetPos = new THREE.Vector3();
-                if (this.mode === 'levitating') {
+                
+                if (this.overridePosition) {
+                    targetPos.copy(this.overridePosition);
+                } else if (this.mode === 'levitating') {
                     // Match the LATEST offsets from updateLevitatingProcedural
                     targetPos.set(
                         this.initialX + 0.8,
-                        this.initialY + 0.8 + Math.sin(this.elapsed * 1.2) * 0.15,
-                        this.initialZ + 0.8
+                        this.initialY! + 0.8 + Math.sin(this.elapsed * 1.2) * 0.15,
+                        this.initialZ! + 0.8
                     );
                 } else {
-                    targetPos.set(this.initialX, this.initialY, this.initialZ);
+                    targetPos.set(this.initialX, this.initialY!, this.initialZ!);
                 }
                 this.group.position.lerpVectors(this.prevPosition, targetPos, alpha);
             }
@@ -343,11 +357,14 @@ export class BartenderManager {
 
         Object.values(b).forEach(bone => bone?.rotation.set(0, 0, 0));
 
-        if (this.group && this.initialX !== null && this.initialY !== null && this.initialZ !== null) {
+        if (this.group && this.initialX !== null && this.initialY !== null && this.initialZ !== null && !this.isEditing) {
             // Further forward in Z to clear the wall completely
-            this.group.position.x = this.initialX + 0.8; 
-            this.group.position.y = this.initialY + 0.8 + Math.sin(time * 1.2) * 0.15;
-            this.group.position.z = this.initialZ + 0.8; // Moved even more forward (was 0.5)
+            // If we have an override position, we skip the levitating position logic to avoid fighting
+            if (!this.overridePosition) {
+                this.group.position.x = this.initialX + 0.8; 
+                this.group.position.y = this.initialY + 0.8 + Math.sin(time * 1.2) * 0.15;
+                this.group.position.z = this.initialZ + 0.8; // Moved even more forward (was 0.5)
+            }
         }
 
         if (b.spine) {
@@ -371,4 +388,29 @@ export class BartenderManager {
     }
 
     public getGroup() { return this.group; }
+
+    public move(axis: 'x' | 'y' | 'z', amount: number) {
+        if (!this.group) return;
+        this.group.position[axis] += amount;
+        
+        // Update initial values so procedural logic uses the new base
+        if (this.initialY !== null) {
+            if (axis === 'x') this.initialX! += amount;
+            if (axis === 'y') this.initialY! += amount;
+            if (axis === 'z') this.initialZ! += amount;
+        }
+    }
+
+    public rotate(amount: number) {
+        if (!this.group) return;
+        this.group.rotation.y += amount;
+    }
+
+    public getStats() {
+        if (!this.group) return { position: new THREE.Vector3(), rotation: new THREE.Euler() };
+        return {
+            position: this.group.position.clone(),
+            rotation: this.group.rotation.clone()
+        };
+    }
 }
