@@ -1,13 +1,11 @@
-import { mount } from 'svelte'
-import './app.css'
-import App from './App.svelte'
-import { flipCoin } from './lib/logic/coinFlip'
+import './style.css'
+import { app } from './App'
 
-// Expose to console
-(window as any).flipCoin = flipCoin;
+const canvas = document.querySelector<HTMLCanvasElement>('#three-canvas')!
+app.initThree(canvas)
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-})
+const uiRoot = document.querySelector<HTMLDivElement>('#ui-root')!
+app.initUI(uiRoot)
 
-export default app
+// Initial state
+app.threeView.switchViewMode('studio');
