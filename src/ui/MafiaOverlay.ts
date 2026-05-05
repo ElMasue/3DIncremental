@@ -8,7 +8,7 @@ export class MafiaOverlay {
   private textContent!: HTMLElement;
   private hint!: HTMLElement;
 
-  private storyLines = [
+  private introLines = [
     "Has hecho bastante ruido últimamente...",
     "No sabemos quién eres, y no nos importa. Pero nos debes algo.",
     "Ese dinero que tanto te ha costado conseguir... es nuestro ahora.",
@@ -16,6 +16,15 @@ export class MafiaOverlay {
     "Si no lo logras, tú y tu pequeña racha de suerte desapareceréis."
   ];
 
+  private victoryLines = [
+    "Vaya, parece que has conseguido el dinero...",
+    "No esperábamos que fueras tan eficiente.",
+    "Pero no te relajes. Esto solo acaba de empezar.",
+    "La próxima vez, necesitaremos el doble de lo máximo que hayas acumulado.",
+    "Disfruta de tu descanso... mientras dure."
+  ];
+
+  private currentLines: string[] = [];
   private currentLineIndex = 0;
   private displayedText = '';
   private isTyping = false;
@@ -61,6 +70,7 @@ export class MafiaOverlay {
 
   private show() {
     this.container.style.display = 'flex';
+    this.currentLines = this.gameState.mafiaMode.value === 'intro' ? this.introLines : this.victoryLines;
     this.currentLineIndex = 0;
     this.displayedText = '';
     this.hasStarted = false;
@@ -69,7 +79,7 @@ export class MafiaOverlay {
 
     setTimeout(() => {
       this.hasStarted = true;
-      this.startTyping(this.storyLines[0]);
+      this.startTyping(this.currentLines[0]);
     }, 1000);
   }
 
@@ -100,7 +110,7 @@ export class MafiaOverlay {
     this.isTyping = false;
     if (this.typingInterval) clearInterval(this.typingInterval);
     this.typingInterval = null;
-    this.textContent.textContent = this.storyLines[this.currentLineIndex];
+    this.textContent.textContent = this.currentLines[this.currentLineIndex];
     this.hint.style.display = 'block';
   }
 
@@ -114,9 +124,9 @@ export class MafiaOverlay {
   }
 
   private nextLine() {
-    if (this.currentLineIndex < this.storyLines.length - 1) {
+    if (this.currentLineIndex < this.currentLines.length - 1) {
       this.currentLineIndex++;
-      this.startTyping(this.storyLines[this.currentLineIndex]);
+      this.startTyping(this.currentLines[this.currentLineIndex]);
     } else {
       this.hasStarted = false;
       this.textContent.style.opacity = '0';

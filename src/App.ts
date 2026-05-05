@@ -8,6 +8,7 @@ import { GameActions } from './core/Actions';
 import { gameLoop } from './core/GameLoop';
 import { ThreeView } from './view/ThreeView';
 import { UIManager } from './ui/UIManager';
+import { CheatManager } from './core/Cheats';
 import './ui.css';
 
 export class App {
@@ -19,6 +20,7 @@ export class App {
   public readonly dialogue: DialogueManager;
   public readonly actions: GameActions;
   public readonly threeView: ThreeView;
+  public readonly cheats: CheatManager;
   public ui!: UIManager;
 
   constructor() {
@@ -43,6 +45,9 @@ export class App {
       this.upgrades,
       this.actions
     );
+    
+    this.cheats = new CheatManager(this);
+    (window as any).game = this.cheats;
 
     this.init();
   }
